@@ -47,6 +47,10 @@ public class CookieValidator implements Validator {
 
         // 验证授权有效性, 并获取账号
         String account = TokenHelper.getAccountFromJwt(token, secret);
+
+        // 判断account状态，比如是否禁用
+        // adminUserService.requireExistingEnabledAccount(account);
+
         // 验证token
         if (!StringUtils.hasLength(account)) {
             return Result.fail();

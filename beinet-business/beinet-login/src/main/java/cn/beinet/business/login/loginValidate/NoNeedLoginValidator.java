@@ -1,6 +1,5 @@
 package cn.beinet.business.login.loginValidate;
 
-import cn.beinet.business.login.config.WhitelistConfig;
 import cn.beinet.core.base.consts.ContextConst;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -8,7 +7,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
-import org.springframework.util.AntPathMatcher;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -24,9 +22,7 @@ import java.util.regex.Pattern;
 @Slf4j
 public class NoNeedLoginValidator implements Validator {
     private final Environment environment;
-    private final WhitelistConfig whitelistConfig;
-    private final AntPathMatcher pathMatcher = new AntPathMatcher();
-    
+
     // 无须登录认证的url正则（保留原有的硬编码规则作为基础）
     private static final Pattern patternRequest = Pattern.compile("(?i)" +
             "^/login" +
@@ -67,46 +63,18 @@ public class NoNeedLoginValidator implements Validator {
             return Result.ok(ContextConst.ANONYMOUS);
         }
         
-        // 检查配置文件中的白名单路径
-        if (isWhitelistedPath(url)) {
-            log.debug("URL匹配配置白名单: {}", url);
-            return Result.ok(ContextConst.ANONYMOUS);
-        }
-        
         log.debug("URL需要认证: {}", url);
         return Result.fail();
-    }
-
-    /**
-     * 检查URL是否在配置的白名单中
-     * 
-     * @param url 请求URL
-     * @return 是否在白名单中
-     */
-    private boolean isWhitelistedPath(String url) {
-        if (whitelistConfig.getPaths() == null || whitelistConfig.getPaths().isEmpty()) {
-            return false;
-        }
-        
-        for (String pattern : whitelistConfig.getPaths()) {
-            if (pathMatcher.match(pattern, url)) {
-                return true;
-            }
-        }
-        
-        return false;
     }
 
     private boolean customUrl(String url) {
         // 验证码查看页面，生产环境不开放，其它环境都开放匿名权限
         var env = environment.getProperty("spring.profiles.active");
-        if (env.equals("prod"))
+        if ("prod".equals(env))
             return false;
 
-        if (url.equals("/userLog/msg.html") ||
+        return url.equals("/userLog/msg.html") ||
                 url.equals("/userMsgLogsAdmin/page") ||
-                url.equals("/v3/api-docs"))
-            return true;
-        return false;
+                url.equals("/v3/api-docs");
     }
 }
