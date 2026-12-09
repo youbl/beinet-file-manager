@@ -1,11 +1,11 @@
 package cn.beinet.business.login.loginValidate;
 
+import cn.beinet.core.base.configs.ConfigConst;
 import cn.beinet.core.base.consts.ContextConst;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
 import java.util.regex.Matcher;
@@ -21,7 +21,6 @@ import java.util.regex.Pattern;
 @RequiredArgsConstructor
 @Slf4j
 public class NoNeedLoginValidator implements Validator {
-    private final Environment environment;
 
     // 无须登录认证的url正则（保留原有的硬编码规则作为基础）
     private static final Pattern patternRequest = Pattern.compile("(?i)" +
@@ -49,29 +48,29 @@ public class NoNeedLoginValidator implements Validator {
         //request.getRequestURL() 带有域名，所以不用
         //request.getRequestURI() 带有ContextPath，所以不用
         String url = request.getServletPath();
-        
+
         // 检查硬编码的白名单规则
         Matcher matcher = patternRequest.matcher(url);
         if (matcher.find()) {
             log.debug("URL匹配硬编码白名单: {}", url);
             return Result.ok(ContextConst.ANONYMOUS);
         }
-        
+
         // 检查自定义URL规则
         if (customUrl(url)) {
             log.debug("URL匹配自定义白名单: {}", url);
             return Result.ok(ContextConst.ANONYMOUS);
         }
-        
+
         log.debug("URL需要认证: {}", url);
         return Result.fail();
     }
 
     private boolean customUrl(String url) {
         // 验证码查看页面，生产环境不开放，其它环境都开放匿名权限
-        var env = environment.getProperty("spring.profiles.active");
-        if ("prod".equals(env))
+        if (ConfigConst.isProd()) {
             return false;
+        }
 
         return url.equals("/userLog/msg.html") ||
                 url.equals("/userMsgLogsAdmin/page") ||
